@@ -8,6 +8,7 @@ title: Releases
 
 - Added support for `aeson` 2.3
 - Added support for `pandoc` 3.11 (#1110)
+- Added support for `pandoc-types` 1.24
 - Re-export `Hakyll.Core.Dependencies` from `Hakyll` (#1104)
 
 ## 4.17.0.0

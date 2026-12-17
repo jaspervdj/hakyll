@@ -36,7 +36,6 @@ import           Control.Monad                 (liftM)
 import           Data.Binary                   (Binary (..))
 import qualified Data.ByteString               as B
 import qualified Data.ByteString.Lazy          as BL
-import qualified Data.Map                      as Map
 import qualified Data.Time                     as Time
 import qualified Data.Text                     as T (pack)
 import           Data.Typeable                 (Typeable)
@@ -183,11 +182,11 @@ processPandocBiblios csl biblios item' = do
 
         addBiblioFiles = \st -> st { Pandoc.stFiles = stFiles $ Pandoc.stFiles st }
 
-        biblioMeta = Pandoc.Meta .
-            Map.insert "csl" (Pandoc.MetaString "_hakyll/style.csl") .
-            Map.insert "bibliography"
-              (Pandoc.MetaList $ map (Pandoc.MetaString . T.pack . fst) bibFiles) $
-            meta
+        biblioMeta =
+            setMeta "csl" ("_hakyll/style.csl" :: String) .
+            setMeta "bibliography"
+              ( map (T.pack . fst) bibFiles) $
+            Pandoc.Meta meta
 
     pandoc <- do
         let p = Pandoc.Pandoc biblioMeta blocks
