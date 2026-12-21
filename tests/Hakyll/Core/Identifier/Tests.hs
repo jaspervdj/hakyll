@@ -15,7 +15,7 @@ import           Test.Tasty.QuickCheck          (testProperty)
 --------------------------------------------------------------------------------
 import           Hakyll.Core.Identifier
 import           Hakyll.Core.Identifier.Pattern
-import           System.FilePath                ((</>), isValid, equalFilePath, pathSeparators)
+import           System.FilePath                ((</>), isValid, equalFilePath, normalise, pathSeparators)
 import           TestSuite.Util
 
 
@@ -24,7 +24,9 @@ tests :: TestTree
 tests = testGroup "Hakyll.Core.Identifier.Tests" $ concat
     [ captureTests
     , matchesTests
-    , [ testProperty "toFilePath . fromFilePath" filepathConversionProp ]
+    , [ testProperty "toFilePath . fromFilePath" filepathConversionProp
+      , testProperty "toFilePath is normalised" filepathNormalisedProp
+      ]
     ]
 
 
@@ -70,8 +72,19 @@ filepathConversionProp :: Q.Property
 filepathConversionProp 
     = Q.forAll genFilePath 
     $ \fp -> toFilePath (fromFilePath fp) `equalFilePath` fp
-    where
-        genFilePath 
-            = Q.listOf1 (Q.elements $ ['a'..'z'] <> pathSeparators) 
-                `Q.suchThat` 
-                isValid
+
+
+--------------------------------------------------------------------------------
+-- `toFilePath` relies on `fromFilePath` having normalised the path (#1117)
+filepathNormalisedProp :: Q.Property
+filepathNormalisedProp
+    = Q.forAll genFilePath
+    $ \fp -> toFilePath (fromFilePath fp) Q.=== normalise fp
+
+
+--------------------------------------------------------------------------------
+genFilePath :: Q.Gen FilePath
+genFilePath
+    = Q.listOf1 (Q.elements $ ['a'..'z'] <> ['.'] <> pathSeparators)
+        `Q.suchThat`
+        isValid

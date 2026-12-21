@@ -10,6 +10,7 @@ title: Releases
 - Added support for `pandoc` 3.11 (#1110)
 - Added support for `pandoc-types` 1.24
 - Re-export `Hakyll.Core.Dependencies` from `Hakyll` (#1104)
+- Faster pattern matching, by no longer normalising paths in `toFilePath` (#1117)
 
 ## 4.17.0.0
 
