@@ -83,8 +83,24 @@ filepathNormalisedProp
 
 
 --------------------------------------------------------------------------------
+-- Cover what `normalise` rewrites: drives and shares, "." segments, repeated
+-- and trailing separators. ".." is included because it must be left alone.
 genFilePath :: Q.Gen FilePath
-genFilePath
-    = Q.listOf1 (Q.elements $ ['a'..'z'] <> ['.'] <> pathSeparators)
-        `Q.suchThat`
-        isValid
+genFilePath = genPath `Q.suchThat` isValid
+  where
+    genPath = do
+        root     <- Q.elements
+            [ "", "/", "//", "./", "../", "c:", "c:/", "C:\\"
+            , "//server/share/", "\\\\server\\share\\"
+            ]
+        segments <- Q.listOf $ (<>) <$> genSegment <*> genSeparators
+        final    <- Q.oneof [pure "", genSegment]
+        pure $ root <> concat segments <> final
+    genSegment = Q.oneof
+        [ pure "."
+        , pure ".."
+        , Q.listOf1 $ Q.elements $ ['a'..'z'] <> ['.']
+        ]
+    genSeparators = do
+        n <- Q.choose (1, 3)
+        Q.vectorOf n $ Q.elements pathSeparators
