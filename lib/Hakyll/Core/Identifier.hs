@@ -148,7 +148,7 @@ fromFilePath = Identifier Nothing . normalise
 --------------------------------------------------------------------------------
 -- | Convert an identifier back to a relative 'FilePath'.
 toFilePath :: Identifier -> FilePath
-toFilePath = normalise . identifierPath
+toFilePath = identifierPath  -- already normalised by fromFilePath
 
 
 --------------------------------------------------------------------------------

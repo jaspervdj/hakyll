@@ -15,7 +15,7 @@ import           Test.Tasty.QuickCheck          (testProperty)
 --------------------------------------------------------------------------------
 import           Hakyll.Core.Identifier
 import           Hakyll.Core.Identifier.Pattern
-import           System.FilePath                ((</>), isValid, equalFilePath, pathSeparators)
+import           System.FilePath                ((</>), isValid, equalFilePath, normalise, pathSeparators)
 import           TestSuite.Util
 
 
@@ -24,7 +24,9 @@ tests :: TestTree
 tests = testGroup "Hakyll.Core.Identifier.Tests" $ concat
     [ captureTests
     , matchesTests
-    , [ testProperty "toFilePath . fromFilePath" filepathConversionProp ]
+    , [ testProperty "toFilePath . fromFilePath" filepathConversionProp
+      , testProperty "toFilePath is normalised" filepathNormalisedProp
+      ]
     ]
 
 
@@ -70,8 +72,35 @@ filepathConversionProp :: Q.Property
 filepathConversionProp 
     = Q.forAll genFilePath 
     $ \fp -> toFilePath (fromFilePath fp) `equalFilePath` fp
-    where
-        genFilePath 
-            = Q.listOf1 (Q.elements $ ['a'..'z'] <> pathSeparators) 
-                `Q.suchThat` 
-                isValid
+
+
+--------------------------------------------------------------------------------
+-- `toFilePath` relies on `fromFilePath` having normalised the path (#1117)
+filepathNormalisedProp :: Q.Property
+filepathNormalisedProp
+    = Q.forAll genFilePath
+    $ \fp -> toFilePath (fromFilePath fp) Q.=== normalise fp
+
+
+--------------------------------------------------------------------------------
+-- Cover what `normalise` rewrites: drives and shares, "." segments, repeated
+-- and trailing separators. ".." is included because it must be left alone.
+genFilePath :: Q.Gen FilePath
+genFilePath = genPath `Q.suchThat` isValid
+  where
+    genPath = do
+        root     <- Q.elements
+            [ "", "/", "//", "./", "../", "c:", "c:/", "C:\\"
+            , "//server/share/", "\\\\server\\share\\"
+            ]
+        segments <- Q.listOf $ (<>) <$> genSegment <*> genSeparators
+        final    <- Q.oneof [pure "", genSegment]
+        pure $ root <> concat segments <> final
+    genSegment = Q.oneof
+        [ pure "."
+        , pure ".."
+        , Q.listOf1 $ Q.elements $ ['a'..'z'] <> ['.']
+        ]
+    genSeparators = do
+        n <- Q.choose (1, 3)
+        Q.vectorOf n $ Q.elements pathSeparators
